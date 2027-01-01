@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=contain">
+<title>EHG ECS</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; }
+  canvas.touch { height: 100dvh; touch-action: none; user-select: none; -webkit-touch-callout: none; }
+  #bar { position: fixed; left: 35%; top: 50%; width: 30%; height: 4px; background: #333; }
+  #bar i { display: block; width: 0; height: 100%; background: #fff; }
+  #forget { position: absolute; left: 50%; top: 2em; transform: translateX(-50%); white-space: nowrap; }
+  #ask { position: fixed; inset: 0; box-sizing: border-box; padding: 28vh 1em 0; background: #000; color: #fff; text-align: center; font: 16px/1.5 system-ui, sans-serif; }
+  #ask label { display: block; }
+  #ask input { box-sizing: border-box; width: 100%; max-width: 21em; margin: .5em 0 1em; padding: .5em; border: 2px solid #fff; border-radius: 0; outline: none; background: #000;
+    color: #fff; font: inherit; text-align: center; text-transform: uppercase; }
+  #ask p { min-height: 1.5em; margin: 1em 0 0; }
+  button { padding: .5em 2em; border: 2px solid #fff; border-radius: 0; background: #000; color: #fff; font: 16px/1.5 system-ui, sans-serif; cursor: pointer; }
+  button:hover, button:focus-visible { background: #fff; color: #000; }
+  @media (max-height: 500px) { #ask { padding-top: 1em; } } /* a phone on its side needs the rest for its keyboard */
+  #text { position: fixed; inset: 0; box-sizing: border-box; margin: 0; padding: 3em; overflow: auto; background: #000; color: #fff;
+    font: 16px/1.5 system-ui, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+</style>
+<canvas id="unity-canvas" tabindex="-1"></canvas>
+<div id="bar"><i></i><button id="forget" hidden>Forget my key</button></div>
+<form id="ask" hidden>
+  <label for="key">Your key for the game</label>
+  <input id="key" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
+  <div><button>Play</button></div>
+  <p role="status"></p>
+</form>
+<pre id="text" hidden></pre>
+<!-- OneFile.cs embeds the compressed parts, or lists their hosted chunks in order. Those are locked, and before them stands their secret, locked with each player's key. -->
+<script type="text/plain" id="locks">JiqHplFixFnISYmUzDVccFumoi/vd8/oJXESduZ6zG6du1fELzl9WABKSvBtcy2oJ5/SDqFcC6WiYTmIK9LBujBfkVVtm9B6RW8bgPsjpXLgoYEwr0g2nqqimaRsoj6tZMqw2VRD0B1lTMpaVDx9BA== s7LaKRdtbBhQhNVYRzCU3Cs6PZK8cUnOb5xKhZ8t4IJXxwjf25KILV6X4tTvYiibXSPZ3Zg/ksLJ0rcG7dAxumo6irURbaWOVv8M7/d4qMpJDF4rfQvgtcZ4ErNTYvKLjeCOZxuPnYRdpgNs9u2eUQ== ueznheBeaHupkKOICD6w9lKPzCZfAi8WA38xnfgWBptw9nc6HWTXz3oSZPs18e1xoA3k6FGKH91FhDLUpGrJOiuDrSQkGtPaq6XL6T0YKtStZy4x9RRliXsuL7zav6AMGEoWC01ZBtX1WmcRotP6Mw== F7YDpoqbPx6B2nd6G5r8s8hOkPhH7aZ96ixo/DH6hGTY2/+xrSKsou9bDi5iFjNY3YEPG3Z7YEMHKbMkk2gmn7tNPcpdTW8hqw9JJoiqpTqihbNqOHavQIjVjX2x4aBt2BK/KM7zC/BNa6BulZaStw== qgIfIBGZyYFo7d2wkvuIb4C0iletpqFihrLRhKtzUYkWVT5RSNZ2onUHmm/OZZESZYnMCdquxuX2Z3dyiuWHncIJmxPfa2dpaZdrrzvWT9lHB7bvp8iuwVPcwGy5T7VGqZYcwZb97Wqb/ihtFyKInA==</script>
+<script type="text/plain" id="loader" data-chunks="loader-0-66e9ad95f83d9f12967473f1b16d1a85e2fe5f65c87d2e7e44987c165ba040e3.bin"></script>
+<script type="text/plain" id="framework" data-chunks="framework-0-619e3b39a24d4d824c175883013d91d07cc3706f55cb760a68b1023da2ea7715.bin"></script>
+<script type="text/plain" id="code" data-chunks="code-0-eb614b405bacedad001cd83847833734ca8edd11a2e7997350e82c86eedf23c0.bin"></script>
+<script type="text/plain" id="data" data-chunks="data-0-10a56ca6f4e57bccca9e61a2df5a3112851f0b7276066e1323aeac9c04fb7ce8.bin"></script>
+<script type="text/plain" id="files" data-chunks="files-0-fd489c288cedefc6559962bd7ceff44d9ebb0e2cde4c688a506b2587d24e6b23.bin files-1-9aeee386b22d2e9bc0f23970729f7a7958a0e84a85b1810f4e0ef38aee824425.bin files-2-b497768ff2d2c5c6e44609c29730165afcab416fa81cbbd248bd2c0be6340095.bin files-3-3a44389631f772c7ffa958924593f838bc9ef967e8febd40b524ccadab2aeb87.bin"></script>
+
+<script>
+"use strict";
+(async () => {
+  const at = id => document.getElementById(id), canvas = at("unity-canvas"), log = [], files = {};
+  const home = "https://ehg.invalid/files/"; // no such place: what the game fetches from there is in this page
+  const fetched = window.fetch.bind(window);
+  // A touchscreen on a PC still leaves the mouse in charge. For testing, ?touch=1 or ?touch=0 chooses explicitly.
+  const choice = new URLSearchParams(location.search).get("touch"), mouse = choice == "0" || matchMedia("(any-pointer: fine)").matches;
+  const touch = choice == "1" || (choice != "0" && navigator.maxTouchPoints > 0 && (!mouse || matchMedia("(pointer: coarse)").matches));
+  if (touch)
+    canvas.classList.add("touch"); // gestures belong to the game. Let every finger, including the first tap for audio, reach Unity.
+  let playing = false, over = false, asking = false, clicked = false, pictures = 0;
+
+  // ---- what the game says. F9 saves it as a file
+  const note = line => {
+    log.push((performance.now() / 1000).toFixed(2).padStart(8) + "  " + line);
+    if (log.length > 5000)
+      log.splice(100, 1000); // the start stays
+    if (!playing && String(line).includes("[ecs] playing after")) { // Main.cs: its first pictures are on the screen
+      playing = true;
+      over = false;
+      at("text").hidden = true;
+      at("bar")?.remove();
+    }
+  };
+  for (const kind of ["log", "info", "warn", "error"]) { // whichever way Unity takes, its lines end up in the browser's console
+    const say = console[kind].bind(console);
+    console[kind] = (...all) => { say(...all); note(all.join(" ")); };
+  }
+  const save = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([log.join("\r\n")], { type: "text/plain" }));
+    a.download = "ehg-ecs-browser-log.txt";
+    a.click();
+  };
+  const show = text => {
+    if (over)
+      return;
+    over = true;
+    at("bar")?.remove();
+    at("text").textContent = text;
+    at("text").hidden = false;
+    document.exitPointerLock?.();
+    if (document.fullscreenElement)
+      document.exitFullscreen();
+  };
+  const words = what => String(what?.stack && !String(what.stack).includes(what.message) ? what + "\n" + what.stack : what?.stack || what?.message || what);
+  const fault = what => {
+    console.error(words(what));
+    show("The game has stopped. Please send this text to whoever gave you the game:\n\n" + words(what) + "\n\n" + log.slice(-150).join("\n"));
+  };
+  const ask = window.requestAnimationFrame.bind(window);
+  // The game goes on after most errors of a page. After one that ends it, it asks for no new picture
+  const doubt = what => {
+    const last = pictures;
+    console.warn("page: " + words(what));
+    setTimeout(() => ask(() => ask(() => pictures == last && fault(what))), 1000); // two pictures later: a page that nobody sees gets none
+  };
+  window.requestAnimationFrame = then => {
+    pictures++;
+    return ask(then);
+  };
+
+  // What the graphics card refuses, a shader for example, the browser tells nobody but its own console
+  const watch = card => {
+    const kind = Object.getPrototypeOf(card), first = kind.requestDevice;
+    kind.requestDevice = async function (...all) {
+      const device = await first.apply(this, all);
+      let refused = 0;
+      device.addEventListener("uncapturederror", e => ++refused <= 30 && console.warn("page: the graphics card refuses: " + e.error.message));
+      device.lost.then(e => e.reason == "destroyed" || fault("The graphics card has stopped: " + e.message));
+      return device;
+    };
+  };
+
+  // ---- the keys and the mouse belong to the game
+  for (const kind of touch ? ["contextmenu"] : ["keydown", "keyup", "keypress", "mousedown", "mouseup", "wheel", "contextmenu"])
+    addEventListener(kind, e => {
+      if (asking)
+        return; // the key can be typed and pasted as in any page
+      if (over) {
+        e.stopImmediatePropagation(); // the text can be marked and copied
+        return;
+      }
+      if (kind == "contextmenu" || kind == "wheel" && e.ctrlKey || kind.startsWith("mouse") && e.button != 0 && e.button != 2
+        || kind.startsWith("key") && (e.ctrlKey || e.metaKey || e.altKey || e.code == "Tab" || e.key == "Alt"))
+        e.preventDefault(); // Ctrl is a key of the game: no saving, searching, zooming with it. No scrolling and no page before this one with the mouse
+      if (kind == "keydown" && e.code == "F9")
+        save();
+      if (kind == "keydown" && e.code == "Escape" && document.fullscreenElement)
+        document.exitFullscreen().catch(() => {});
+      if (kind == "mousedown" && playing && !clicked) {
+        clicked = true;
+        wide();
+      }
+    }, { capture: true, passive: false });
+  // As wide as the screen from the first click on. Only then the browser leaves Ctrl + W to the game; Esc stays free to leave fullscreen
+  const wide = async () => {
+    try {
+      await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+      await navigator.keyboard?.lock?.(["KeyW", "KeyN", "KeyT"]);
+    } catch (e) {
+      note("page: not as wide as the screen: " + e.message);
+    }
+  };
+  let ownUnlock = 0;
+  if (!touch && document.exitPointerLock) {
+    const release = document.exitPointerLock.bind(document);
+    document.exitPointerLock = () => {
+      if (document.pointerLockElement)
+        ownUnlock = performance.now() + 250;
+      return release();
+    };
+  }
+  addEventListener("beforeunload", e => {
+    if (!clicked || over)
+      return;
+    e.preventDefault(); // it asks before it closes the game
+    e.returnValue = true;
+  });
+  // For a moment after Esc the browser refuses to give the mouse away again. Then the next click asks for it
+  if (!touch)
+    document.addEventListener("pointerlockerror", () => {
+      note("page: the browser kept the mouse");
+      canvas.addEventListener("mousedown", () => canvas.requestPointerLock(), { once: true });
+    });
+
+  // ---- the player's key. GameLock.cs has locked the hosted game: the lengths, the words and the rounds there have to be the ones here
+  const locks = at("locks")?.textContent.split(" ").map(text => Uint8Array.from(atob(text), c => c.charCodeAt(0))), subtle = crypto.subtle;
+  // Encrypting and sealing each have a key of their own
+  const derive = async secret => {
+    const root = await subtle.importKey("raw", secret, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const [lock, seal] = await Promise.all(["lock", "seal"].map(use => subtle.sign("HMAC", root, new TextEncoder().encode(use))));
+    return { lock: await subtle.importKey("raw", lock, "AES-CBC", false, ["decrypt"]),
+      seal: await subtle.importKey("raw", seal, { name: "HMAC", hash: "SHA-256" }, false, ["verify"]) };
+  };
+  // What was locked, or null when the secret is another one or a byte has changed
+  const open = async (keys, locked) => {
+    const end = locked.length - 32;
+    if (end < 32 || !await subtle.verify("HMAC", keys.seal, locked.subarray(end), locked.subarray(0, end)))
+      return null;
+    return subtle.decrypt({ name: "AES-CBC", iv: locked.subarray(0, 16) }, keys.lock, locked.subarray(16, end));
+  };
+  // The game's keys, if the player's key opens one of the locks
+  const unlock = async key => {
+    const secrets = await Promise.all(locks.map(async lock => {
+      const how = { name: "PBKDF2", hash: "SHA-256", salt: lock.subarray(0, 16), iterations: 600000 };
+      return open(await derive(await subtle.deriveBits(how, key, 256)), lock.subarray(16));
+    }));
+    const secret = secrets.find(x => x);
+    return secret && derive(secret);
+  };
+  // The browser keeps the key in a form that opens later builds too, but that no script can read as text
+  const remember = (mode, act) => new Promise((done, failed) => {
+    const wish = indexedDB.open("ehg-play", 1);
+    wish.onupgradeneeded = () => wish.result.createObjectStore("key");
+    wish.onerror = () => failed(wish.error);
+    wish.onsuccess = () => {
+      try {
+        const deal = wish.result.transaction("key", mode), what = act(deal.objectStore("key"));
+        deal.oncomplete = () => { wish.result.close(); done(what.result); };
+        deal.onabort = () => { wish.result.close(); failed(deal.error); };
+      } catch (e) {
+        failed(e);
+      }
+    };
+  });
+  const forget = () => remember("readwrite", all => all.delete("mine"));
+  // A link can bring the key behind its #. It goes into the field and out of the address
+  const fromLink = () => {
+    let text = location.hash.slice(1);
+    if (!text)
+      return "";
+    history.replaceState(null, "", location.pathname + location.search);
+    try {
+      text = decodeURIComponent(text);
+    } catch { }
+    return text;
+  };
+  const enter = async () => {
+    const field = at("key"), form = at("ask"), button = form.querySelector("button"), tell = text => { form.querySelector("p").textContent = text; };
+    field.value = fromLink();
+    if (!field.value) {
+      const mine = await remember("readonly", all => all.get("mine")).catch(e => note("page: can't look for a remembered key: " + words(e)));
+      const keys = mine && await unlock(mine);
+      if (keys) {
+        at("forget").hidden = false;
+        return keys;
+      }
+      if (mine) {
+        await forget().catch(() => {});
+        tell("The key remembered on this device doesn't open the game any more.");
+      }
+    }
+    asking = true;
+    at("bar").hidden = true;
+    form.hidden = false;
+    field.focus();
+    const linked = () => { field.value = fromLink() || field.value; };
+    addEventListener("hashchange", linked);
+    try {
+      while (true) {
+        await new Promise(then => { form.onsubmit = e => { e.preventDefault(); then(); }; });
+        const text = field.value.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+        if (!text) {
+          tell("Type in your key first.");
+          field.focus();
+          continue;
+        }
+        tell("");
+        button.disabled = true;
+        const mine = await subtle.importKey("raw", new TextEncoder().encode(text), "PBKDF2", false, ["deriveBits"]), keys = await unlock(mine);
+        button.disabled = false;
+        if (keys) {
+          field.value = "";
+          await remember("readwrite", all => all.put(mine, "mine")).then(() => { at("forget").hidden = false; }, e => note("page: can't remember the key: " + words(e)));
+          return keys;
+        }
+        tell("This key doesn't open the game.");
+        field.select();
+      }
+    } finally {
+      removeEventListener("hashchange", linked);
+      asking = false;
+      form.remove();
+      at("bar").hidden = false;
+    }
+  };
+  at("forget").onclick = () => forget().then(() => location.reload(), fault);
+
+  // ---- the parts
+  let keys;
+  // A locked file that arrives damaged is fetched once more, past the browser's memory
+  const chunk = async name => {
+    for (const cache of ["default", "reload"]) {
+      const response = await fetched(name, { cache });
+      if (!response.ok)
+        throw new Error("Cannot load " + name + " (HTTP " + response.status + ")");
+      const content = await open(keys, new Uint8Array(await response.arrayBuffer()));
+      if (content)
+        return content;
+      note("page: damaged: " + name);
+    }
+    show("A file of the game arrived damaged. Reload the page to try again.");
+    throw new Error("Damaged: " + name);
+  };
+  const part = async (id, type) => {
+    const tag = at(id);
+    tag.remove();
+    let packed;
+    if (tag.dataset.chunks) {
+      // Requests run in parallel. Promise.all keeps the original byte order.
+      packed = await Promise.all(tag.dataset.chunks.split(" ").map(chunk));
+    } else {
+      const text = tag.textContent.trim();
+      packed = [Uint8Array.fromBase64 ? Uint8Array.fromBase64(text) : await (await fetched("data:;base64," + text)).arrayBuffer()];
+    }
+    return new Response(new Blob(packed).stream().pipeThrough(new DecompressionStream("gzip")), { headers: { "Content-Type": type } }).blob();
+  };
+  const place = async (id, type) => URL.createObjectURL(await part(id, type));
+  // The game's own files: how long the list is, the list, one file after the other
+  const own = async () => {
+    const all = new Uint8Array(await (await part("files", "")).arrayBuffer()), start = 4 + new DataView(all.buffer).getUint32(0, true);
+    let from = start;
+    for (const [name, size] of JSON.parse(new TextDecoder().decode(all.subarray(4, start))))
+      files[name] = all.subarray(from, from += size);
+  };
+  // They go into the browser's memory before the program starts, and the game reads them there as from a disk (PortableContent.cs) ..
+  const give = unity => {
+    try {
+      const list = "ehg-files.txt"; // last: when the game finds it there, everything is
+      for (const name of Object.keys(files).filter(n => n != list).concat(list)) {
+        const path = "ehg/" + name, cut = path.lastIndexOf("/");
+        unity.FS_createPath("/", path.slice(0, cut), true, true);
+        unity.FS_createDataFile("/" + path.slice(0, cut), path.slice(cut + 1), files[name], true, true, true);
+      }
+    } catch (e) {
+      note("page: Unity doesn't take the game's files, the game has to fetch them: " + words(e));
+    }
+  };
+  // .. and if this Unity doesn't let us, it fetches them, as from a web server
+  window.fetch = (what, how) => {
+    const from = String(what?.url ?? what);
+    if (!from.startsWith(home))
+      return fetched(what, how);
+    const file = files[decodeURIComponent(from.slice(home.length))];
+    return Promise.resolve(file ? new Response(file, { headers: { "Content-Length": file.length } }) : new Response(null, { status: 404 }));
+  };
+
+  try {
+    note("page: " + navigator.userAgent + ", " + screen.width + " x " + screen.height + " x " + devicePixelRatio);
+    if (!mouse && !touch)
+      return show("The game needs a touchscreen or a keyboard and a mouse.");
+    // On a phone check the default adapter before spending memory unpacking. A PC can do both at once.
+    const mobileCard = touch && await navigator.gpu?.requestAdapter().catch(() => null);
+    if (touch && !mobileCard)
+      return show("This browser can't start WebGPU. Open the link in your phone's main browser and check for updates. If that still fails, try another device with WebGPU.");
+    if (!navigator.gpu || !window.DecompressionStream)
+      return show(touch ? "This browser can't unpack the game. Update your browser." : "This browser can't show the game. Open the file in Chrome or Edge.");
+    if (locks) {
+      if (!subtle)
+        return show("The game can only be unlocked over https. Open the link that starts with https.");
+      keys = await enter();
+      note("page: unlocked");
+    }
+    const parts = Promise.all([place("loader", "text/javascript"), place("framework", "text/javascript"), place("code", "application/wasm"),
+      place("data", "application/octet-stream"), own()]);
+    const card = mobileCard || await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+    if (!card)
+      return show("This browser finds no graphics card. Switch on its graphics acceleration, or open the file in another browser.");
+    const its = card.info ?? {};
+    note("page: " + [its.vendor, its.architecture, its.device, its.description, ...card.features].filter(x => x).join(" "));
+    watch(card);
+    note("page: " + ["maxBufferSize", "maxStorageBufferBindingSize", "maxStorageBuffersPerShaderStage", "maxSampledTexturesPerShaderStage",
+      "maxInterStageShaderVariables", "maxTextureDimension2D"].map(n => n + " " + card.limits[n]).join(", "));
+    const [loader, framework, code, data] = await parts;
+    note("page: unpacked");
+    await new Promise((done, failed) => {
+      const s = document.createElement("script");
+      s.src = loader;
+      s.onload = done;
+      s.onerror = () => failed(new Error("Unity's loader doesn't start"));
+      document.head.append(s);
+    });
+    const unity = await createUnityInstance(canvas, {
+      arguments: touch ? ["-ehg-touch"] : [],
+      dataUrl: data,
+      frameworkUrl: framework,
+      codeUrl: code,
+      streamingAssetsUrl: home.slice(0, -1),
+      companyName: "Scuffed Gamedev",
+      productName: "EHG ECS",
+      productVersion: "0.1",
+      cacheControl: () => "no-store",
+      preRun: [give],
+      showBanner: (text, kind) => kind == "error" ? fault(text) : note(text),
+      errorHandler: text => { doubt(text); return true; }
+    }, done => { if (at("bar")) at("bar").firstElementChild.style.width = done * 100 + "%"; });
+    note("page: Unity runs");
+    // The browser takes the mouse away by itself, with Esc or for another window: Unity doesn't notice, so the game is told (Main.cs).
+    // When the user broke pointer lock (not Unity unlocking for a menu), also leave fullscreen so one Esc always exits fullscreen.
+    if (!touch)
+      document.addEventListener("pointerlockchange", () => {
+        if (document.pointerLockElement)
+          return;
+        const byCode = performance.now() < ownUnlock;
+        ownUnlock = 0;
+        if (!byCode && document.fullscreenElement)
+          document.exitFullscreen().catch(() => {});
+        unity.SendMessage("EHG", "Freed");
+      });
+    for (const kind of ["error", "unhandledrejection"])
+      addEventListener(kind, e => doubt(e.reason ?? e.error ?? e.message));
+    for (let waited = 0; !playing && !over; waited += !document.hidden) {
+      if (waited == 40)
+        fault("It doesn't start.");
+      await new Promise(then => setTimeout(then, 1000));
+    }
+  } catch (e) {
+    fault(e);
+  }
+})();
+</script>
